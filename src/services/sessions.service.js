@@ -1,6 +1,5 @@
 import usersRepository from '../repositories/users.repository.js';
 import { createHash, isValidPassword } from '../utils/hash.js';
-import { generateToken } from '../utils/jwt.js';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -115,12 +114,9 @@ export async function loginUser(data, repository = usersRepository) {
   }
 
   const userData = typeof user.toObject === 'function' ? user.toObject() : user;
-  const id = String(userData.id ?? userData._id);
-  const token = generateToken({
-    id,
+  return {
+    id: String(userData.id ?? userData._id),
     email: userData.email,
     role: userData.role
-  });
-
-  return { token };
+  };
 }

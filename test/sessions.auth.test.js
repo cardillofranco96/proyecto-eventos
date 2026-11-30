@@ -3,9 +3,9 @@ import test from 'node:test';
 import app from '../src/app.js';
 import { LoginError, loginUser } from '../src/services/sessions.service.js';
 import { createHash } from '../src/utils/hash.js';
-import { generateToken, verifyToken } from '../src/utils/jwt.js';
+import { generateToken } from '../src/utils/jwt.js';
 
-test('login normaliza el email y devuelve un JWT sin datos de contraseña', async () => {
+test('login normaliza el email y devuelve solo los datos públicos del usuario', async () => {
   const password = 'clave-segura-123';
   const user = {
     _id: 'user-id',
@@ -21,13 +21,14 @@ test('login normaliza el email y devuelve un JWT sin datos de contraseña', asyn
   };
 
   const result = await loginUser({ email: ' ANA@example.com ', password }, repository);
-  const payload = verifyToken(result.token);
 
-  assert.deepEqual(
-    { id: payload.id, email: payload.email, role: payload.role },
-    { id: 'user-id', email: 'ana@example.com', role: 'organizer' }
-  );
-  assert.equal('password' in payload, false);
+  assert.deepEqual(result, {
+    id: 'user-id',
+    email: 'ana@example.com',
+    role: 'organizer'
+  });
+  assert.equal('password' in result, false);
+  assert.equal('token' in result, false);
 });
 
 test('login devuelve 400 si faltan credenciales sin consultar el DAO', async () => {
@@ -99,7 +100,11 @@ test('current requiere JWT válido y nunca devuelve una contraseña', async () =
     const body = await authenticated.json();
 
     assert.equal(authenticated.status, 200);
-    assert.deepEqual(body.payload, verifyToken(token));
+    assert.deepEqual(body.payload, {
+      id: 'user-id',
+      email: 'ana@example.com',
+      role: 'user'
+    });
     assert.equal('password' in body.payload, false);
   } finally {
     await new Promise((resolve, reject) => {

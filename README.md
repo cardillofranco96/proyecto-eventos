@@ -6,6 +6,7 @@ API backend para administrar eventos e inscripciones, con registro, autenticaci�
 
 - Node.js con módulos ES (ESM)
 - Express y cookie-parser
+- Passport.js con estrategias personalizadas
 - Mongoose
 - bcryptjs
 - jsonwebtoken
@@ -25,6 +26,12 @@ API backend para administrar eventos e inscripciones, con registro, autenticaci�
 | `JWT_EXPIRES_IN` | `1h` | Vigencia del JWT, en formato aceptado por `jsonwebtoken` |
 
 El archivo `.env` está excluido de Git. Usa un secreto aleatorio y exclusivo por entorno; no uses el valor ilustrativo de `.env.example` en producción.
+
+## Autenticación con Passport
+
+Passport se inicializa en `src/app.js` y las estrategias se centralizan en `src/config/passport.config.js`. Las estrategias `register` y `login` delegan la validación y el acceso a usuarios al servicio de sesiones. La estrategia `current` valida el JWT recibido en la cookie `currentUser` y deja en `req.user` únicamente `id`, `email` y `role`.
+
+El controller genera el JWT después de autenticar correctamente el login y establece la cookie `currentUser` con `HttpOnly`, `SameSite=Lax` y una duración de una hora. El logout elimina esa cookie sin autenticación Passport. La configuración permite sumar estrategias de proveedores externos como Google o GitHub editando `passport.config.js`, sin modificar `app.js`.
 
 ## Ejecución
 
@@ -123,9 +130,7 @@ Respuesta `200`:
     "payload": {
         "id": "...",
         "email": "ana@example.com",
-        "role": "user",
-        "iat": 1710000000,
-        "exp": 1710003600
+        "role": "user"
     }
 }
 ```
